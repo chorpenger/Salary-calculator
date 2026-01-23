@@ -1,0 +1,515 @@
+
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>SG Salary Arrears Calculator — Multilingual (PWA + Details)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    :root { --brand:#0f766e; --bg:#f8fafc; --card:#ffffff; --muted:#475569; --warn:#b45309; --bad:#b91c1c; --ok:#16a34a; }
+    body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); margin: 0; }
+    header { position: relative; background: var(--brand); color: #fff; padding: 1rem 1.25rem 1.25rem; }
+    header h1 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
+    main { max-width: 1180px; margin: .25rem auto 0; padding: 1rem; }
+    .grid { display: grid; gap: 1rem; }
+    @media (min-width: 980px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    section { background: var(--card); border-radius: 10px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    h2 { margin-top: 0; font-size: 1.05rem; }
+    label { display: block; font-weight: 600; margin-top: .5rem; }
+    .hint { color: var(--muted); font-size: .9rem; }
+    input[type="number"], input[type="text"], input[type="email"], input[type="tel"], select, input[type="month"], input[type="date"] { width: 100%; padding: .55rem .65rem; border-radius: 8px; border: 1px solid #cbd5e1; box-sizing: border-box; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .75rem; }
+    .addline { margin-top: .6rem; }
+    button, .btn { background: var(--brand); color: #fff; border: 0; padding: .55rem .8rem; border-radius: 8px; cursor: pointer; }
+    .btn-secondary { background: #334155; }
+    .btn-ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+    .btn-danger { background: var(--bad); }
+    table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+    th, td { border-bottom: 1px dotted #e2e8f0; padding: .4rem .2rem; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .totals { font-weight: 700; }
+    .note { background: #fff7ed; color: var(--warn); padding: .6rem .7rem; border-radius: 8px; margin-top: .5rem; }
+    .pill { display: inline-block; padding: .25rem .5rem; border-radius: 999px; font-size: .8rem; border: 1px solid #cbd5e1; color:#0f172a; }
+    .footer { color: var(--muted); font-size: .88rem; }
+    .actions { display:flex; gap:.5rem; flex-wrap: wrap; align-items: end; }
+    .outside { background: #fef2f2; }
+    .section-header { display:flex; gap:.75rem; align-items: baseline; flex-wrap: wrap; }
+    .lang { display:flex; gap:.5rem; align-items:center; }
+
+    /* Mobile header tweaks */
+    @media (max-width:600px){
+      header{padding:.75rem .9rem 1rem;}
+      .lang{position:static; margin-top:.5rem; gap:.35rem;}
+      #langSwitcher{max-width: 110px;}
+      #btnExportPDF{padding:.35rem .5rem;}
+      #btnExportPDF .txt{display:none;}
+      #btnExportPDF .ico{display:inline;}
+      .row{grid-template-columns: 1fr;}
+      .row-3{grid-template-columns: 1fr;}
+    }
+
+    /* Install banner */
+    #installBanner{display:none; position:fixed; bottom:16px; left:16px; right:16px; background:#fff; box-shadow:0 6px 24px rgba(0,0,0,.12); border:1px solid #e2e8f0; border-radius:12px; padding:.75rem; z-index:9999}
+    #installBanner button{background:#0f766e; color:#fff; border:0; padding:.5rem .75rem; border-radius:8px}
+
+    /* Print */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      header { background: #fff !important; color: #000 !important; border-bottom: 1px solid #e5e7eb; }
+      header .hint { color: #334155 !important; }
+      .lang, .actions, .addline, button, .btn, .btn-secondary, .btn-ghost, .btn-danger, #installBanner { display: none !important; }
+      input, select { border: 0 !important; padding: 0 !important; }
+      input[type=number], input[type=text], input[type=email], input[type=tel], input[type=month], input[type=date] { -webkit-appearance: none; appearance: none; }
+      .pill { border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; }
+      .note { background: #fff; color: #0f172a; border-left: 3px solid #eab308; }
+      section { box-shadow: none; }
+      .page-break { break-after: page; }
+      table { page-break-inside: auto; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Salary Arrears Calculator — Singapore Employment Act
+    <div class="hint" style="color:#e2e8f0">Each section has its own date/month range (last 12 months incl. current). OT is 1.5× hourly basic for eligible workers.</div>
+  </h1>
+  <div class="lang">
+    <button class="btn-ghost" id="btnExportPDF" title="Export to PDF"><span class="ico">📄</span> <span class="txt">Export PDF</span></button>
+    <label for="langSwitcher" id="lang_label" style="font-size:.9rem">Language</label>
+    <select id="langSwitcher" style="padding:.25rem .5rem; border-radius:6px; border:1px solid #cbd5e1">
+      <option value="en">English</option>
+      <option value="zh">中文 (Mandarin)</option>
+      <option value="ta">தமிழ் (Tamil)</option>
+      <option value="bn">বাংলা (Bengali)</option>
+      <option value="my">မြန်မာ (Burmese)</option>
+    </select>
+  </div>
+</header>
+
+<div id="installBanner">
+  <div style="display:flex; gap:.75rem; align-items:center; justify-content:space-between; flex-wrap:wrap">
+    <div><b>Install this app?</b> Works offline once installed.</div>
+    <div style="display:flex; gap:.5rem">
+      <button id="btnInstall">Install</button>
+      <button class="btn-ghost" id="btnLater" style="border:1px solid #0f766e; color:#0f766e; background:#fff">Later</button>
+    </div>
+  </div>
+</div>
+
+<main class="grid grid-2">
+  <section id="section_worker_employer">
+    <div class="section-header">
+      <h2 id="h2_worker_employer">0) Worker & Employer Details</h2>
+      <span class="pill">Optional but recommended</span>
+    </div>
+
+    <div class="row-3">
+      <div>
+        <h3 style="margin:.25rem 0 .25rem 0">Worker (Migrant)</h3>
+        <label for="workerName">Full name</label>
+        <input type="text" id="workerName" placeholder="e.g., ABDUL RAHMAN BIN ALI" />
+
+        <label for="workerFIN">FIN number</label>
+        <input type="text" id="workerFIN" placeholder="e.g., G1234567N" />
+        <div class="hint">Format: Letter + 7 digits + Letter (if unsure, leave blank).</div>
+
+        <label for="workerMobile">Mobile number</label>
+        <input type="tel" id="workerMobile" placeholder="e.g., +65 8123 4567" />
+
+        <label for="workerEmail">Email</label>
+        <input type="email" id="workerEmail" placeholder="e.g., name@example.com" />
+
+        <label for="dateStart">Date started work</label>
+        <input type="date" id="dateStart" />
+
+        <label for="dateLast">Date last worked</label>
+        <input type="date" id="dateLast" />
+      </div>
+
+      <div>
+        <h3 style="margin:.25rem 0 .25rem 0">Employer</h3>
+        <label for="employerCompany">Company name</label>
+        <input type="text" id="employerCompany" placeholder="e.g., ABC Construction Pte Ltd" />
+
+        <label for="employerContactName">Contact person (name)</label>
+        <input type="text" id="employerContactName" placeholder="e.g., Mr Tan" />
+
+        <label for="employerContactPhone">Contact person (phone)</label>
+        <input type="tel" id="employerContactPhone" placeholder="e.g., +65 6123 4567" />
+      </div>
+
+      <div>
+        <h3 style="margin:.25rem 0 .25rem 0">Preferences</h3>
+        <label style="display:flex; align-items:center; gap:.5rem">
+          <input type="checkbox" id="persistDetails" /> Save these details on this device
+        </label>
+        <div class="hint">Saves locally on this device only. No data is uploaded.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="h2_profile">1) Employee &amp; Pay Profile</h2>
+    <div class="row">
+      <div>
+        <label for="classification" id="label_job_type">Job type</label>
+        <select id="classification">
+          <option value="workman">Workman (mainly manual work)</option>
+          <option value="nonworkman" selected>Non‑workman (e.g., clerical)</option>
+        </select>
+      </div>
+      <div>
+        <label for="monthlyBasic" id="label_monthly_basic">Monthly <u>basic</u> salary (S$)</label>
+        <input type="number" id="monthlyBasic" min="0" step="0.01" value="0" />
+        <div class="hint" id="hint_monthly_basic">Exclude allowances, OT, bonus.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="monthlyGross" id="label_monthly_gross">Monthly <u>gross</u> salary (S$)</label>
+        <input type="number" id="monthlyGross" min="0" step="0.01" value="0" />
+        <div class="hint" id="hint_monthly_gross">Include fixed allowances; exclude OT/bonus/AWS.</div>
+      </div>
+      <div>
+        <label for="workdays" id="label_workdays">Average working days per week</label>
+        <select id="workdays">
+          <option value="6">6</option>
+          <option value="5" selected>5</option>
+          <option value="5.5">5.5</option>
+          <option value="4">4</option>
+          <option value="3">3</option>
+          <option value="2">2</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="note" id="part4Note"></div>
+
+    <div class="grid">
+      <div class="pill" id="rateDailyBasic">Daily basic: –</div>
+      <div class="pill" id="rateDailyGross">Daily gross: –</div>
+      <div class="pill" id="rateHourlyBasic">Hourly basic (EA): –</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-header"><h2 id="h2_basic_arrears">2) Unpaid / Underpaid Basic Salary</h2><span class="pill" id="pill_monthly_window">Monthly window</span></div>
+    <div class="row-3">
+      <div>
+        <label for="basicFrom">Start month</label>
+        <input type="month" id="basicFrom" />
+      </div>
+      <div>
+        <label for="basicTo">End month</label>
+        <input type="month" id="basicTo" />
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnBasicDefault">Last 12 months (incl. current)</button>
+        <button class="btn-ghost" id="btnBasicApply">Apply to table</button>
+        <button class="btn-danger" id="btnBasicPrune">Remove rows outside</button>
+      </div>
+    </div>
+    <div class="hint" id="hint_basic_add">Add months in the window (max 12). “Due (S$)” pre‑fills with Monthly Gross.</div>
+
+    <div class="actions">
+      <button class="btn" onclick="prefillWindowBasic()">+ Add months in window</button>
+      <button class="btn-ghost" onclick="clearBasic()">Clear table</button>
+    </div>
+
+    <table id="tblBasic">
+      <thead><tr><th id="th_salary_period">Salary period</th><th id="th_due">Due (S$)</th><th id="th_paid">Paid (S$)</th><th id="th_arrears">Arrears (S$)</th><th></th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr class="totals"><td colspan="3"><span id="subtotal">Subtotal</span></td><td id="subBasic">0.00</td><td></td></tr></tfoot>
+    </table>
+    <button class="addline" onclick="addBasicLine()">+ Add a single salary period</button>
+  </section>
+
+  <section>
+    <div class="section-header"><h2 id="h2_ot">3) Overtime (OT) Arrears</h2><span class="pill" id="pill_ot_window">Monthly window</span> <span class="pill" id="otCoverage">Coverage unknown</span></div>
+    <div class="row-3">
+      <div>
+        <label for="otFrom">Start month</label>
+        <input type="month" id="otFrom" />
+      </div>
+      <div>
+        <label for="otTo">End month</label>
+        <input type="month" id="otTo" />
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnOTDefault">Last 12 months (incl. current)</button>
+        <button class="btn-ghost" id="btnOTApply">Apply to table</button>
+        <button class="btn-danger" id="btnOTPrune">Remove rows outside</button>
+      </div>
+    </div>
+    <div class="hint" id="hint_ot">Enter OT hours per month (beyond 44 hrs/week). Uses 1.5 × hourly basic where Part IV applies.</div>
+
+    <div class="actions">
+      <button class="btn" onclick="addOTLine()">+ Add OT month</button>
+      <button class="btn-ghost" onclick="clearOT()">Clear OT</button>
+    </div>
+
+    <table id="tblOT">
+      <thead><tr><th id="th_month">Month</th><th id="th_ot_hours">OT hours</th><th id="th_rate">Rate (S$/hr)</th><th>Arrears (S$)</th><th></th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr class="totals"><td colspan="3"><span id="subtotal2">Subtotal</span></td><td id="subOT">0.00</td><td></td></tr></tfoot>
+    </table>
+    <div class="note" id="otNote" style="display:none"></div>
+  </section>
+
+  <section>
+    <div class="section-header"><h2 id="h2_rest">4) Work on Rest Days</h2><span class="pill" id="pill_date_window">Date window</span></div>
+    <div class="row-3">
+      <div>
+        <label for="restFrom">Start date</label>
+        <input type="date" id="restFrom" />
+      </div>
+      <div>
+        <label for="restTo">End date</label>
+        <input type="date" id="restTo" />
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnRestDefault">Last 12 months (incl. current)</button>
+        <button class="btn-ghost" id="btnRestApply">Apply to table</button>
+        <button class="btn-danger" id="btnRestPrune">Remove rows outside</button>
+      </div>
+    </div>
+    <div class="hint" id="hint_rest">≤ half day → 1 day’s basic; &gt; half day → 2 days’ basic. Excess beyond normal daily hours attracts OT where eligible.</div>
+
+    <div class="actions">
+      <button class="btn" onclick="addRestLine()">+ Add rest day worked</button>
+      <button class="btn-ghost" onclick="clearRest()">Clear rest days</button>
+    </div>
+
+    <table id="tblRest">
+      <thead><tr><th id="th_date">Date</th><th id="th_half_full">Half / Full day</th><th id="th_extra_ot">Extra OT hours</th><th>Arrears (S$)</th><th></th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr class="totals"><td colspan="3"><span id="subtotal3">Subtotal</span></td><td id="subRest">0.00</td><td></td></tr></tfoot>
+    </table>
+  </section>
+
+  <section>
+    <div class="section-header"><h2 id="h2_ph">5) Work on Public Holidays</h2><span class="pill" id="pill_date_window2">Date window</span></div>
+    <div class="row-3">
+      <div>
+        <label for="phFrom">Start date</label>
+        <input type="date" id="phFrom" />
+      </div>
+      <div>
+        <label for="phTo">End date</label>
+        <input type="date" id="phTo" />
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnPHDefault">Last 12 months (incl. current)</button>
+        <button class="btn-ghost" id="btnPHApply">Apply to table</button>
+        <button class="btn-danger" id="btnPHPrune">Remove rows outside</button>
+      </div>
+    </div>
+    <div class="hint" id="hint_ph">Working on a PH → extra 1 day’s basic; OT > normal daily hours on PH → 1.5× where eligible.</div>
+
+    <div class="actions">
+      <button class="btn" onclick="addPHLine()">+ Add public holiday worked</button>
+      <button class="btn-ghost" onclick="clearPH()">Clear PH</button>
+    </div>
+
+    <table id="tblPH">
+      <thead><tr><th id="th_holiday_date">Holiday date</th><th>Extra OT hours</th><th>Arrears (S$)</th><th></th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr class="totals"><td colspan="2"><span id="subtotal4">Subtotal</span></td><td id="subPH">0.00</td><td></td></tr></tfoot>
+    </table>
+
+    <div style="margin-top:.75rem">
+      <label for="phNoLieu" id="label_ph_nolieu">PH on non‑working day with <u>no</u> off‑in‑lieu — count</label>
+      <input type="number" id="phNoLieu" min="0" step="1" value="0" oninput="recalc()" />
+      <div class="hint" id="hint_ph_nolieu">Each counts as 1 day’s <b>gross</b> pay in lieu.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2 id="h2_deductions">6) Deductions to Reverse (if any)</h2>
+    <div class="hint" id="hint_deductions">Enter any unlawful / excessive deductions that should be refunded to you.</div>
+
+    <div class="row-3">
+      <div>
+        <label for="dedFrom">Start date</label>
+        <input type="date" id="dedFrom" />
+      </div>
+      <div>
+        <label for="dedTo">End date</label>
+        <input type="date" id="dedTo" />
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnDedDefault">Last 12 months (incl. current)</button>
+        <button class="btn-ghost" id="btnDedApply">Apply to table</button>
+        <button class="btn-danger" id="btnDedPrune">Remove rows outside</button>
+      </div>
+    </div>
+    <div class="hint">Optionally itemise deductions below (dates limited to the range). If the table is used, the table subtotal overrides the single input field.</div>
+
+    <div class="actions">
+      <button class="btn" onclick="addDedLine()">+ Add deduction</button>
+      <button class="btn-ghost" onclick="clearDed()">Clear table</button>
+    </div>
+
+    <table id="tblDed">
+      <thead><tr><th id="th_date2">Date</th><th id="th_desc">Description</th><th id="th_amount">Amount (S$)</th><th></th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr class="totals"><td colspan="2"><span id="subtotal5">Subtotal</span></td><td id="subDed">0.00</td><td></td></tr></tfoot>
+    </table>
+
+    <div class="row">
+      <div>
+        <label for="badDeductions" id="label_bad_deductions">Total questionable deductions (S$)</label>
+        <input type="number" id="badDeductions" min="0" step="0.01" value="0" oninput="recalc()" />
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <div class="hint" id="hint_bad_deductions">Examples: &gt;25% of one month’s pay for damage, unapproved housing/amenities deductions, etc.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page-break">
+    <h2 id="h2_summary">7) Summary</h2>
+    <table>
+      <tbody>
+        <tr><td id="summary_basic">Unpaid / underpaid basic</td><td id="sumBasic" style="text-align:right">0.00</td></tr>
+        <tr><td id="summary_ot">Overtime arrears</td><td id="sumOT" style="text-align:right">0.00</td></tr>
+        <tr><td id="summary_rest">Rest day arrears</td><td id="sumRest" style="text-align:right">0.00</td></tr>
+        <tr><td id="summary_ph">Public holiday arrears</td><td id="sumPH" style="text-align:right">0.00</td></tr>
+        <tr><td id="summary_ph_lieu">Missing PH off‑in‑lieu</td><td id="sumPHLieu" style="text-align:right">0.00</td></tr>
+        <tr><td id="summary_deductions">Refund of unlawful deductions</td><td id="sumDeductions" style="text-align:right">0.00</td></tr>
+      </tbody>
+      <tfoot>
+        <tr class="totals"><td id="total_arrears">Total arrears estimate</td><td id="grandTotal" style="text-align:right">0.00</td></tr>
+      </tfoot>
+    </table>
+    <p class="footer" id="footer_text">This tool estimates arrears for TADM/ECT. Employers must pay salary within 7 days and overtime within 14 days, and issue itemised payslips. These rules support recent retrospective claims with records.</p>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const num = (v) => { if (v===undefined||v===null) return 0; const s=String(v).trim(); if(!s) return 0; const n=Number(s.replace(/,/g,'')); return isFinite(n)?n:0; };
+  const fmtMonth = (d) => d.toISOString().slice(0,7);
+  const firstDayOfMonth = (ym) => new Date(ym+"-01");
+  const lastDayOfMonth = (ym) => { const d = new Date(ym+"-01"); d.setMonth(d.getMonth()+1); d.setDate(0); return d; };
+  function defaultMonthWindow(){ const now=new Date(); const end=new Date(now.getFullYear(),now.getMonth(),1); const start=new Date(end.getFullYear(), end.getMonth()-11, 1); return { start: fmtMonth(start), end: fmtMonth(end) }; }
+  function defaultDateWindow(){ const {start,end}=defaultMonthWindow(); return { min: firstDayOfMonth(start).toISOString().slice(0,10), max: lastDayOfMonth(end).toISOString().slice(0,10) }; }
+  function monthsInRange(from,to){ const out=[]; const a=firstDayOfMonth(from); const b=firstDayOfMonth(to); if(isNaN(a)||isNaN(b)||a>b) return out; let count=0; const d=new Date(a); while(d<=b && count<12){ out.push(fmtMonth(d)); d.setMonth(d.getMonth()+1); count++; } return out; }
+
+  // Section 0 — persist details locally
+  const detailIds = ['workerName','workerFIN','workerMobile','workerEmail','dateStart','dateLast','employerCompany','employerContactName','employerContactPhone'];
+  function loadDetails(){ try{ const on=localStorage.getItem('details.persist')==='1'; const cb=$('persistDetails'); if(cb) cb.checked=on; if(!on) return; const data=JSON.parse(localStorage.getItem('details.data')||'{}'); detailIds.forEach(id=>{ const el=$(id); if(el && data[id]!==undefined) el.value=data[id]; }); }catch(e){} }
+  function saveDetails(){ try{ const on=$('persistDetails')?.checked; localStorage.setItem('details.persist', on?'1':'0'); if(!on){ localStorage.removeItem('details.data'); return; } const payload={}; detailIds.forEach(id=>{ const el=$(id); if(el) payload[id]=el.value||''; }); localStorage.setItem('details.data', JSON.stringify(payload)); }catch(e){} }
+
+  // Section helpers (2–6)
+  function setBasicDefault(){ const w=defaultMonthWindow(); $("basicFrom").value=w.start; $("basicTo").value=w.end; applyBasicWindow(); }
+  function applyBasicWindow(){ const from=$("basicFrom").value, to=$("basicTo").value; document.querySelectorAll('#tblBasic tbody tr input.mon').forEach(inp=>{ inp.min=from; inp.max=to; const v=inp.value; const tr=inp.closest('tr'); if(v && (v<from||v>to)) tr.classList.add('outside'); else tr.classList.remove('outside'); }); }
+  function pruneBasicOutside(){ document.querySelectorAll('#tblBasic tbody tr.outside').forEach(tr=>tr.remove()); recalc(); }
+  function clearBasic(){ $("tblBasic").querySelector("tbody").innerHTML=''; recalc(); }
+  function prefillWindowBasic(){ monthsInRange($("basicFrom").value,$("basicTo").value).forEach(m=>addBasicLine(m)); }
+  function addBasicLine(monthValue){ const tb=$("tblBasic").querySelector("tbody"); const tr=document.createElement('tr'); const m=monthValue||$("basicFrom").value||defaultMonthWindow().start; const dueDefault=num($("monthlyGross").value); tr.innerHTML=`<td><input type="month" class="mon" value="${m}" oninput="recalc()" /></td><td><input type="number" step="0.01" min="0" value="${dueDefault.toFixed(2)}" oninput="recalc()" /></td><td><input type="number" step="0.01" min="0" value="0.00" oninput="recalc()" /></td><td class="arrears">0.00</td><td><button class="btn-secondary" onclick="this.closest('tr').remove(); recalc()">✕</button></td>`; tb.appendChild(tr); recalc(); }
+
+  function setOTDefault(){ const w=defaultMonthWindow(); $("otFrom").value=w.start; $("otTo").value=w.end; applyOTWindow(); }
+  function applyOTWindow(){ const from=$("otFrom").value, to=$("otTo").value; document.querySelectorAll('#tblOT tbody tr input.mon').forEach(inp=>{ inp.min=from; inp.max=to; const v=inp.value; const tr=inp.closest('tr'); if(v && (v<from||v>to)) tr.classList.add('outside'); else tr.classList.remove('outside'); }); }
+  function pruneOTOutside(){ document.querySelectorAll('#tblOT tbody tr.outside').forEach(tr=>tr.remove()); recalc(); }
+  function clearOT(){ $("tblOT").querySelector("tbody").innerHTML=''; recalc(); }
+  function addOTLine(){ const tb=$("tblOT").querySelector("tbody"); const tr=document.createElement('tr'); const m=$("otFrom").value||defaultMonthWindow().start; tr.innerHTML=`<td><input type="month" class="mon" value="${m}" oninput="recalc()" /></td><td><input type="number" step="0.1" min="0" value="0" oninput="recalc()" /></td><td class="rate">0.00</td><td class="arrears">0.00</td><td><button class="btn-secondary" onclick="this.closest('tr').remove(); recalc()">✕</button></td>`; tb.appendChild(tr); recalc(); }
+
+  function setRestDefault(){ const w=defaultDateWindow(); $("restFrom").value=w.min; $("restTo").value=w.max; applyRestWindow(); }
+  function applyRestWindow(){ const min=$("restFrom").value, max=$("restTo").value; document.querySelectorAll('#tblRest tbody tr input.date').forEach(inp=>{ inp.min=min; inp.max=max; const v=inp.value; const tr=inp.closest('tr'); if(v && (v<min||v>max)) tr.classList.add('outside'); else tr.classList.remove('outside'); }); }
+  function pruneRestOutside(){ document.querySelectorAll('#tblRest tbody tr.outside').forEach(tr=>tr.remove()); recalc(); }
+  function clearRest(){ $("tblRest").querySelector("tbody").innerHTML=''; recalc(); }
+  function addRestLine(){ const tb=$("tblRest").querySelector("tbody"); const tr=document.createElement('tr'); const d=$("restFrom").value||defaultDateWindow().min; tr.innerHTML=`<td><input type="date" class="date" value="${d}" oninput="recalc()" /></td><td><select oninput="recalc()"><option value="half">≤ 1/2 day</option><option value="full" selected>&gt; 1/2 day</option></select></td><td><input type="number" step="0.1" min="0" value="0" oninput="recalc()" /></td><td class="arrears">0.00</td><td><button class="btn-secondary" onclick="this.closest('tr').remove(); recalc()">✕</button></td>`; tb.appendChild(tr); recalc(); }
+
+  function setPHDefault(){ const w=defaultDateWindow(); $("phFrom").value=w.min; $("phTo").value=w.max; applyPHWindow(); }
+  function applyPHWindow(){ const min=$("phFrom").value, max=$("phTo").value; document.querySelectorAll('#tblPH tbody tr input.date').forEach(inp=>{ inp.min=min; inp.max=max; const v=inp.value; const tr=inp.closest('tr'); if(v && (v<min||v>max)) tr.classList.add('outside'); else tr.classList.remove('outside'); }); }
+  function prunePHOutside(){ document.querySelectorAll('#tblPH tbody tr.outside').forEach(tr=>tr.remove()); recalc(); }
+  function clearPH(){ $("tblPH").querySelector("tbody").innerHTML=''; recalc(); }
+  function addPHLine(){ const tb=$("tblPH").querySelector("tbody"); const tr=document.createElement('tr'); const d=$("phFrom").value||defaultDateWindow().min; tr.innerHTML=`<td><input type="date" class="date" value="${d}" oninput="recalc()" /></td><td><input type="number" step="0.1" min="0" value="0" oninput="recalc()" /></td><td class="arrears">0.00</td><td><button class="btn-secondary" onclick="this.closest('tr').remove(); recalc()">✕</button></td>`; tb.appendChild(tr); recalc(); }
+
+  function setDedDefault(){ const w=defaultDateWindow(); $("dedFrom").value=w.min; $("dedTo").value=w.max; applyDedWindow(); }
+  function applyDedWindow(){ const min=$("dedFrom").value, max=$("dedTo").value; document.querySelectorAll('#tblDed tbody tr input.date').forEach(inp=>{ inp.min=min; inp.max=max; const v=inp.value; const tr=inp.closest('tr'); if(v && (v<min||v>max)) tr.classList.add('outside'); else tr.classList.remove('outside'); }); }
+  function pruneDedOutside(){ document.querySelectorAll('#tblDed tbody tr.outside').forEach(tr=>tr.remove()); recalc(); }
+  function clearDed(){ $("tblDed").querySelector("tbody").innerHTML=''; recalc(); }
+  function addDedLine(){ const tb=$("tblDed").querySelector("tbody"); const tr=document.createElement('tr'); const d=$("dedFrom").value||defaultDateWindow().min; tr.innerHTML=`<td><input type="date" class="date" value="${d}" oninput="recalc()" /></td><td><input type="text" placeholder="e.g., Unauthorised housing deduction" oninput="recalc()" /></td><td><input type="number" step="0.01" min="0" value="0.00" oninput="recalc()" /></td><td><button class="btn-secondary" onclick="this.closest('tr').remove(); recalc()">✕</button></td>`; tb.appendChild(tr); recalc(); }
+
+  function getRates(){ const basic=num($("monthlyBasic").value); const gross=num($("monthlyGross").value); const dpw=parseFloat($("workdays").value)||5; const hourlyBasic=basic>0?(12*basic)/(52*44):0; const dailyBasic=(basic>0&&dpw>0)?(12*basic)/(52*dpw):0; const dailyGross=(gross>0&&dpw>0)?(12*gross)/(52*dpw):0; return {hourlyBasic,dailyBasic,dailyGross}; }
+  function updateCoverageNote(){ const cls=$("classification").value; const basic=num($("monthlyBasic").value); const covered=(cls==='workman'&&basic<=4500&&basic>0)||(cls==='nonworkman'&&basic<=2600&&basic>0); $("otCoverage").textContent=covered?'Part IV: OT eligible':'Part IV: OT not compulsory'; $("otCoverage").style.background=covered?'#16a34a':'#475569'; $("otCoverage").style.color='#fff'; $("part4Note").innerHTML=covered?'This profile appears covered by Part IV (hours of work, rest days & overtime protections).':'If not covered by Part IV, OT/rest‑day rates depend on your contract; you may still claim unpaid basic salary.'; return covered; }
+
+  function recalc(){ const covered=updateCoverageNote(); applyBasicWindow(); applyOTWindow(); applyRestWindow(); applyPHWindow(); applyDedWindow(); const {hourlyBasic,dailyBasic,dailyGross}=getRates(); $("rateHourlyBasic").textContent=`Hourly basic (EA): ${hourlyBasic.toFixed(2)}`; $("rateDailyBasic").textContent=`Daily basic: ${dailyBasic.toFixed(2)}`; $("rateDailyGross").textContent=`Daily gross: ${dailyGross.toFixed(2)}`;
+    let subBasic=0; document.querySelectorAll('#tblBasic tbody tr').forEach(tr=>{ const due=num(tr.children[1].querySelector('input').value); const paid=num(tr.children[2].querySelector('input').value); const arr=Math.max(0,due-paid); tr.querySelector('.arrears').textContent=arr.toFixed(2); subBasic+=arr; }); $("subBasic").textContent=subBasic.toFixed(2);
+    let subOT=0, monthHoursMap={}; document.querySelectorAll('#tblOT tbody tr').forEach(tr=>{ const hours=num(tr.children[1].querySelector('input').value); const rate=hourlyBasic*1.5; tr.querySelector('.rate').textContent=rate.toFixed(2); const arr=covered?rate*hours:0; tr.querySelector('.arrears').textContent=arr.toFixed(2); subOT+=arr; const m=tr.children[0].querySelector('input').value||'month'; monthHoursMap[m]=(monthHoursMap[m]||0)+hours; }); $("subOT").textContent=subOT.toFixed(2); const overCap=Object.values(monthHoursMap).some(h=>h>72+1e-9); $("otNote").style.display=overCap?'block':'none'; $("otNote").textContent=overCap?'Note: Overtime is generally capped at 72 hours/month unless exemption applies.':'';
+    let subRest=0; document.querySelectorAll('#tblRest tbody tr').forEach(tr=>{ const kind=tr.children[1].querySelector('select').value; const extraOT=num(tr.children[2].querySelector('input').value); let comp=(kind==='half')?dailyBasic*1:dailyBasic*2; if(covered&&hourlyBasic>0&&extraOT>0) comp+=extraOT*hourlyBasic*1.5; tr.querySelector('.arrears').textContent=comp.toFixed(2); subRest+=comp; }); $("subRest").textContent=subRest.toFixed(2);
+    let subPH=0; document.querySelectorAll('#tblPH tbody tr').forEach(tr=>{ const extraOT=num(tr.children[1].querySelector('input').value); let comp=dailyBasic*1; if(covered&&hourlyBasic>0&&extraOT>0) comp+=extraOT*hourlyBasic*1.5; tr.querySelector('.arrears').textContent=comp.toFixed(2); subPH+=comp; }); $("subPH").textContent=subPH.toFixed(2);
+    let subDed=0; document.querySelectorAll('#tblDed tbody tr').forEach(tr=>{ const amt=num(tr.children[2].querySelector('input').value); subDed+=amt; }); $("subDed").textContent=subDed.toFixed(2);
+    const phNoLieuCount=parseInt($("phNoLieu").value,10)||0; const phLieuAmt=phNoLieuCount*dailyGross; let badDed=num($("badDeductions").value); badDed=subDed>0?subDed:badDed; $("sumBasic").textContent=subBasic.toFixed(2); $("sumOT").textContent=subOT.toFixed(2); $("sumRest").textContent=subRest.toFixed(2); $("sumPH").textContent=subPH.toFixed(2); $("sumPHLieu").textContent=phLieuAmt.toFixed(2); $("sumDeductions").textContent=badDed.toFixed(2); $("grandTotal").textContent=(subBasic+subOT+subRest+subPH+phLieuAmt+badDed).toFixed(2); }
+
+  ["classification","monthlyBasic","monthlyGross","workdays"].forEach(id => $(id).addEventListener("input", ()=>{ recalc(); const sel=document.getElementById('langSwitcher'); if(sel) setLanguage(sel.value||'en'); }));
+
+  // i18n dictionaries (EN + translations); new labels fall back to EN if not present
+  const I18N = {
+    en: {lang_label:'Language', h2_worker_employer:'0) Worker & Employer Details', h2_profile:'1) Employee & Pay Profile', label_job_type:'Job type', option_workman:'Workman (mainly manual work)', option_nonworkman:'Non‑workman (e.g., clerical)', label_monthly_basic:'Monthly <u>basic</u> salary (S$)', hint_monthly_basic:'Exclude allowances, OT, bonus.', label_monthly_gross:'Monthly <u>gross</u> salary (S$)', hint_monthly_gross:'Include fixed allowances; exclude OT/bonus/AWS.', label_workdays:'Average working days per week', h2_basic_arrears:'2) Unpaid / Underpaid Basic Salary', pill_monthly_window:'Monthly window', hint_basic_add:'Add months in the window (max 12). “Due (S$)” pre‑fills with Monthly Gross.', th_salary_period:'Salary period', th_due:'Due (S$)', th_paid:'Paid (S$)', th_arrears:'Arrears (S$)', subtotal:'Subtotal', h2_ot:'3) Overtime (OT) Arrears', pill_ot_window:'Monthly window', hint_ot:'Enter OT hours per month (beyond 44 hrs/week). Uses 1.5 × hourly basic where Part IV applies.', th_month:'Month', th_ot_hours:'OT hours', th_rate:'Rate (S$/hr)', h2_rest:'4) Work on Rest Days', pill_date_window:'Date window', hint_rest:'≤ half day → 1 day’s basic; > half day → 2 days’ basic. Excess beyond normal daily hours attracts OT where eligible.', h2_ph:'5) Work on Public Holidays', pill_date_window2:'Date window', hint_ph:'Working on a PH → extra 1 day’s basic; OT > normal daily hours on PH → 1.5× where eligible.', th_holiday_date:'Holiday date', label_ph_nolieu:'PH on non‑working day with <u>no</u> off‑in‑lieu — count', hint_ph_nolieu:'Each counts as 1 day’s <b>gross</b> pay in lieu.', h2_deductions:'6) Deductions to Reverse (if any)', hint_deductions:'Enter any unlawful / excessive deductions that should be refunded to you.', th_desc:'Description', th_amount:'Amount (S$)', label_bad_deductions:'Total questionable deductions (S$)', hint_bad_deductions:'Examples: >25% of one month’s pay for damage, unapproved housing/amenities deductions, etc.', h2_summary:'7) Summary', summary_basic:'Unpaid / underpaid basic', summary_ot:'Overtime arrears', summary_rest:'Rest day arrears', summary_ph:'Public holiday arrears', summary_ph_lieu:'Missing PH off‑in‑lieu', summary_deductions:'Refund of unlawful deductions', total_arrears:'Total arrears estimate', footer_text:'This tool estimates arrears for TADM/ECT. Employers must pay salary within 7 days and overtime within 14 days, and issue itemised payslips. These rules support recent retrospective claims with records.', ot_covered:'Part IV: OT eligible', ot_not_covered:'Part IV: OT not compulsory', part4_yes:'This profile appears covered by Part IV (hours of work, rest days & overtime protections).', part4_no:'If not covered by Part IV, OT/rest‑day rates depend on your contract; you may still claim unpaid basic salary.'},
+    zh: {lang_label:'语言', h2_worker_employer:'0）员工与雇主资料', h2_profile:'1）员工与薪酬资料', label_job_type:'职位类型', option_workman:'工人（以体力劳动为主）', option_nonworkman:'非工人（如文职）', label_monthly_basic:'月度<u>基本</u>薪金（S$）', hint_monthly_basic:'不含津贴、加班费、花红。', label_monthly_gross:'月度<u>总</u>薪金（S$）', hint_monthly_gross:'含固定津贴；不含加班/花红/AWS。', label_workdays:'每周平均工作天数', h2_basic_arrears:'2）未付/少付基本薪金', pill_monthly_window:'按月期间', hint_basic_add:'按期间一次性加入（最多12个月）。“应付金额”将以月度总薪预填，可逐月修改。', th_salary_period:'薪金期间', th_due:'应付（S$）', th_paid:'已付（S$）', th_arrears:'差额（S$）', subtotal:'小计', h2_ot:'3）加班（OT）欠付', pill_ot_window:'按月期间', hint_ot:'输入每月加班小时（超过每周44小时）。适用者按1.5×基本时薪计算。', th_month:'月份', th_ot_hours:'加班小时', th_rate:'费率（S$/小时）', h2_rest:'4）休息日工作', pill_date_window:'按日期期间', hint_rest:'雇主要求在休息日工作：≤ 半天 → 1天基本薪；> 半天 → 2天基本薪。超出正常日工时的部分按加班计。', h2_ph:'5）公共假日工作', pill_date_window2:'按日期期间', hint_ph:'公共假日上班 → 另加1天基本薪；当天超出正常日工时部分（适用者）按1.5×计。', th_holiday_date:'假日日期', label_ph_nolieu:'落在非工作日且<u>未</u>给补休的公共假日—数量', hint_ph_nolieu:'每个按1天<b>总</b>薪计补偿。', h2_deductions:'6）应退回的扣款', hint_deductions:'填写任何不合法/过度的扣款，雇主应退回给你。', th_desc:'说明', th_amount:'金额（S$）', label_bad_deductions:'可疑扣款合计（S$）', hint_bad_deductions:'例如：就损坏扣款超过1个月薪的25%、未经同意的住宿/伙食等扣款。', h2_summary:'7）汇总', summary_basic:'未付/少付基本薪', summary_ot:'加班欠付', summary_rest:'休息日工作欠付', summary_ph:'公共假日工作欠付', summary_ph_lieu:'未给公共假日补休', summary_deductions:'退还不当扣款', total_arrears:'欠款总估算', footer_text:'本工具用于TADM/ECT参考。雇主须在薪金期间后7天内支付薪金、14天内支付加班费，并提供项目化工资单。', ot_covered:'第四部分：享有加班保障', ot_not_covered:'第四部分：加班不强制', part4_yes:'此档案看似受第四部分保障（工时/休息日/加班）。', part4_no:'若不受第四部分保障，加班/休息日费率依合同；你仍可申索未付基本薪。'},
+    ta: {lang_label:'மொழி', h2_worker_employer:'0) பணியாளர் & நிறுவன விவரங்கள்', h2_profile:'1) பணியாளர் & சம்பள விவரங்கள்', label_job_type:'பணி வகை', option_workman:'தொழிலாளர் (உடல் உழைப்பு)', option_nonworkman:'தொழிலாளர் அல்லாதவர் (எ.கா., அலுவலக)', label_monthly_basic:'மாதாந்திர <u>அடிப்படை</u> சம்பளம் (S$)', hint_monthly_basic:'அலவன்ஸ்/OT/போனஸ் சேர்க்க வேண்டாம்.', label_monthly_gross:'மாதாந்திர <u>மொத்த</u> சம்பளம் (S$)', hint_monthly_gross:'நிலையான அலவன்ஸ் சேர்க்கவும்; OT/போனஸ்/AWS அல்ல.', label_workdays:'வாரத்திற்கு சராசரி வேலை நாட்கள்', h2_basic_arrears:'2) செலுத்தப்படாத / குறைவு செலுத்தப்பட்ட அடிப்படை', pill_monthly_window:'மாத அடிப்படை காலம்', hint_ot:'மாதந்தோறும் OT மணிநேரங்களை உள்ளிடவும் (44 மணி/வாரம் மீறியது). தகுதியுள்ளவர்களுக்கு 1.5× அடிப்படை நேரச்சம்பளம்.', th_month:'மாதம்', th_ot_hours:'OT மணி', th_rate:'விகிதம் (S$/மணி)', h2_rest:'4) ஓய்வு நாளில் வேலை', pill_date_window:'தேதி காலம்', hint_rest:'ஓய்வு நாளில் பணிபுரிந்தால்: ≤ அரை நாள் → 1 நாள் அடிப்படை; > அரை நாள் → 2 நாள் அடிப்படை. கூடுதல் மணிநேரங்கள் OT ஆகும்.', h2_ph:'5) பொதுத்தினத்தில் வேலை', pill_date_window2:'தேதி காலம்', hint_ph:'பொதுத்தினத்தில் பணிபுரிந்தால் → 1 நாள் அடிப்படை கூடுதலாக; அன்றைய கூடுதல் மணிநேரங்கள் 1.5× (தகுதிப்பெற்றவர்களுக்கு).', th_holiday_date:'பண்டிகை தேதி', label_ph_nolieu:'பணியில்லா நாளில் வந்த பொதுத்தினத்திற்கு (சிலுவை விடுமுறை இல்லை) — எண்ணிக்கை', hint_ph_nolieu:'ஒவ்வொன்றும் 1 நாள் <b>மொத்த</b> சம்பளமாக.', h2_deductions:'6) திருப்பிச் செலுத்த வேண்டிய கழிவுகள்', hint_deductions:'சட்டவிரோத/அதிகப்படியான கழிவுகளை உள்ளிடவும்.', th_desc:'விளக்கம்', th_amount:'தொகை (S$)', label_bad_deductions:'சந்தேகமான கழிவுகள் மொத்தம் (S$)', h2_summary:'7) சுருக்கம்', summary_basic:'அடிப்படை பாக்கி', summary_ot:'OT பாக்கி', summary_rest:'ஓய்வு நாள் பாக்கி', summary_ph:'பொதுத்தினம் பாக்கி', summary_ph_lieu:'பொது விடுமுறை சலுகை இல்லை', summary_deductions:'கழிவுகள் திருப்பிச் செலுத்துக', total_arrears:'மொத்த பாக்கி மதிப்பீடு', footer_text:'இந்த கருவி TADM/ECT விற்கு உதவும். சம்பளம் 7 நாட்களிலும், OT 14 நாட்களிலும் செலுத்தப்பட வேண்டும்; விவரப்பட்ட சம்பள சீட்டுகள் அவசியம்.', ot_covered:'பகுதி IV: OT பொருந்தும்', ot_not_covered:'பகுதி IV: OT கட்டாயமில்லை', part4_yes:'இந்தப் ப்ரொஃபைல் பகுதி IV பாதுகாப்பில் உள்ளது போலத் தெரிகிறது.', part4_no:'பகுதி IV அல்லையெனில், OT/ஓய்வு நாள் விகிதம் ஒப்பந்தத்தை சார்ந்தது.'},
+    bn: {lang_label:'ভাষা', h2_worker_employer:'০) শ্রমিক ও নিয়োগকর্তার তথ্য', h2_profile:'১) কর্মী ও বেতন তথ্য', label_job_type:'কাজের ধরন', option_workman:'শ্রমিক (মূলত শারীরিক কাজ)', option_nonworkman:'অশ্রমিক (যেমন, কেরানি)', label_monthly_basic:'মাসিক <u>বেসিক</u> বেতন (S$)', hint_monthly_basic:'ভাতা/ওটি/বোনাস অন্তর্ভুক্ত নয়।', label_monthly_gross:'মাসিক <u>গ্রস</u> বেতন (S$)', hint_monthly_gross:'স্থির ভাতা অন্তর্ভুক্ত; ওটি/বোনাস/AWS নয়।', label_workdays:'সপ্তাহে গড় কর্মদিবস', h2_basic_arrears:'২) অবৈতনিক/কম প্রদান বেসিক', pill_monthly_window:'মাসভিত্তিক পরিসর', hint_ot:'প্রতি মাসে ওটি ঘণ্টা (৪৪ ঘণ্টা/সপ্তাহের বেশি) দিন। যোগ্যদের জন্য ১.৫× বেসিক ঘণ্টা।', th_month:'মাস', th_ot_hours:'ওটি ঘণ্টা', th_rate:'হার (S$/ঘন্টা)', h2_rest:'৪) বিশ্রাম দিনে কাজ', pill_date_window:'তারিখ পরিসর', hint_rest:'বিশ্রাম দিনে কাজ: ≤ অর্ধদিন → ১ দিনের বেসিক; > অর্ধদিন → ২ দিনের বেসিক। অতিরিক্ত ঘণ্টা ওটি।', h2_ph:'৫) সরকারি ছুটিতে কাজ', pill_date_window2:'তারিখ পরিসর', hint_ph:'সরকারি ছুটিতে কাজ → অতিরিক্ত ১ দিনের বেসিক; অতিরিক্ত ঘণ্টা ১.৫× (যোগ্যদের জন্য)।', th_holiday_date:'ছুটির তারিখ', label_ph_nolieu:'অ-কর্মদিবসে পড়া ছুটিতে (বদলি ছুটি নেই) — সংখ্যা', hint_ph_nolieu:'প্রতিটি ১ দিনের <b>গ্রস</b> বেতনের সমান।', h2_deductions:'৬) ফেরতযোগ্য কাটতি', hint_deductions:'অবৈধ/অতিরিক্ত কাটতি লিখুন যা ফেরত পাওয়া উচিত।', th_desc:'বর্ণনা', th_amount:'পরিমাণ (S$)', label_bad_deductions:'সন্দেহজনক কাটতির মোট (S$)', h2_summary:'৭) সারাংশ', summary_basic:'বেসিক বকেয়া', summary_ot:'ওটি বকেয়া', summary_rest:'বিশ্রাম দিনের বকেয়া', summary_ph:'ছুটির দিনের বকেয়া', summary_ph_lieu:'বদলি ছুটি অনুপস্থিত', summary_deductions:'অবৈধ কাটতি ফেরত', total_arrears:'মোট বকেয়ার হিসাব', footer_text:'এই টুলটি TADM/ECT‑এর জন্য সহায়ক। বেতন ৭ দিনের মধ্যে, ওটি ১৪ দিনের মধ্যে পরিশোধ করতে হবে; আইটেমাইজড পে‑স্লিপ বাধ্যতামূলক।', ot_covered:'পার্ট IV: ওটি প্রযোজ্য', ot_not_covered:'পার্ট IV: ওটি বাধ্যতামূলক নয়', part4_yes:'প্রোফাইলটি পার্ট IV সুরক্ষার আওতায় মনে হচ্ছে।', part4_no:'পার্ট IV না হলে হার চুক্তিভিত্তিক।'},
+    my: {lang_label:'ဘာသာစကား', h2_worker_employer:'0) ဝန်ထမ်းနှင့် အလုပ်ရှင် အချက်အလက်', h2_profile:'1) ဝန်ထမ်းနှင့် လစာအချက်အလက်', label_job_type:'အလုပ်အမျိုးအစား', option_workman:'လုပ်သား (ကိုယ်အားလက်အား အလုပ်)', option_nonworkman:'လုပ်သားမဟုတ်သူ (ဥပမာ၊ ရုံးအလုပ်)', label_monthly_basic:'လစဉ် <u>အခြေခံ</u> လစာ (S$)', hint_monthly_basic:'အလကျေ်းထား၊ OT၊ ဘိုးနပ် မပါဝင်။', label_monthly_gross:'လစဉ် <u>စုစုပေါင်း</u> လစာ (S$)', hint_monthly_gross:'မှန်ကန်သည့် အလကျေ်းထားများ ပါဝင်၊ OT/ဘိုးနပ်/AWS မပါ။', label_workdays:'တစ်ပါတ်လျှင် အလုပ်လုပ်သောနေ့ရေ', h2_basic_arrears:'2) မပေး/နည်းသော်လည်းပေးသော အခြေခံ လစာ', pill_monthly_window:'လအလိုက် ကာလ', hint_rest:'≤ တစ်ဝက်နေ့ → အခြေခံ 1 ရက်; > တစ်ဝက်နေ့ → အခြေခံ 2 ရက်။ အလွန်ကျော် နာရီများ OT ဖြစ်သည်။', h2_ph:'5) အများပြည်သူ ရုံးပိတ်နေ့တွင် အလုပ်', pill_date_window2:'ရက်စွဲကာလ', hint_ph:'PH တွင် အလုပ် → အခြေခံ 1 ရက် ပေါင်းထည့်; ထပ်နာရီ 1.5× (အရောက်ခံသူများ).', th_holiday_date:'ရုံးပိတ်နေ့', label_ph_nolieu:'အလုပ်မလုပ်သောနေ့ PH (အစားထိုး မရှိ) — အရေအတွက်', hint_ph_nolieu:'တစ်ခုစီအတွက် <b>စုစုပေါင်း</b> 1 ရက် လစာ', h2_deductions:'6) ပြန်အမ်းရမည့် ဖြတ်တောက်ငွေ', hint_deductions:'မထိန်းသိမ်း/အလွန်လွန် ဖြတ်တောက်မှုများ ဖြည့်သွင်းပါ။', th_desc:'ဖော်ပြချက်', th_amount:'တန်ဖိုး (S$)', label_bad_deductions:'အာမခံမရှိ ဖြတ်တောက်ငွေ စုစုပေါင်း (S$)', h2_summary:'7) စုစုပေါင်း', summary_basic:'အခြေခံ လစာ ကျန်ငွေ', summary_ot:'OT ကျန်ငွေ', summary_rest:'အနားနေ့ ကျန်ငွေ', summary_ph:'ရုံးပိတ်နေ့ ကျန်ငွေ', summary_ph_lieu:'ရုံးပိတ်နေ့ အစားထိုး မရ', summary_deductions:'မမှန်ကန် ဖြတ်တောက်ငွေ ပြန်အမ်း', total_arrears:'ကျန်ငွေ စုစုပေါင်းခန့်မှန်း', footer_text:'ဤကိရိယာသည် TADM/ECT ဆိုင်ရာ တွက်ချက်မှုအတွက်ဖြစ်သည်။ လစာကို 7 ရက်အတွင်း၊ OT ကို 14 ရက်အတွင်းပေးရမည်။'}
+  };
+
+  const I18N_IDS = ['lang_label','h2_worker_employer','h2_profile','label_job_type','label_monthly_basic','hint_monthly_basic','label_monthly_gross','hint_monthly_gross','label_workdays','h2_basic_arrears','pill_monthly_window','hint_basic_add','th_salary_period','th_due','th_paid','th_arrears','subtotal','h2_ot','pill_ot_window','hint_ot','th_month','th_ot_hours','th_rate','h2_rest','pill_date_window','hint_rest','h2_ph','pill_date_window2','hint_ph','th_holiday_date','label_ph_nolieu','hint_ph_nolieu','h2_deductions','hint_deductions','th_desc','th_amount','label_bad_deductions','h2_summary','summary_basic','summary_ot','summary_rest','summary_ph','summary_ph_lieu','summary_deductions','total_arrears','footer_text'];
+
+  function setLanguage(lang){
+    const dict = I18N[lang] || I18N.en;
+    const langLabel = document.getElementById('lang_label'); if (langLabel && dict.lang_label) langLabel.textContent = dict.lang_label;
+    const clsSel = document.getElementById('classification');
+    if (clsSel){
+      for (let i=0;i<clsSel.options.length;i++){
+        const opt=clsSel.options[i];
+        if(opt.value==='workman' && dict.option_workman) opt.text = dict.option_workman;
+        if(opt.value==='nonworkman' && dict.option_nonworkman) opt.text = dict.option_nonworkman;
+      }
+    }
+    I18N_IDS.forEach(id=>{ const el=document.getElementById(id); if(!el) return; const text=dict[id]; if(!text) return; el.innerHTML = text; });
+    const basic = Number((document.getElementById('monthlyBasic').value||'').trim()||0);
+    const cls = (document.getElementById('classification').value||'');
+    const covered = (cls==='workman' && basic<=4500 && basic>0) || (cls==='nonworkman' && basic<=2600 && basic>0);
+    const otCov = document.getElementById('otCoverage'); if(otCov) otCov.textContent = covered? (dict.ot_covered||'Part IV: OT eligible') : (dict.ot_not_covered||'Part IV: OT not compulsory');
+    const p4 = document.getElementById('part4Note'); if(p4) p4.innerHTML = covered? (dict.part4_yes||'This profile appears covered by Part IV (hours of work, rest days & overtime protections).') : (dict.part4_no||'If not covered by Part IV, OT/rest‑day rates depend on your contract; you may still claim unpaid basic salary.');
+  }
+
+  // Export to PDF
+  document.getElementById('btnExportPDF').addEventListener('click', (e)=>{ e.preventDefault(); setTimeout(()=>window.print(), 50); });
+
+  // Install prompt
+  let deferredPrompt; window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt=e; const b=document.getElementById('installBanner'); if(b) b.style.display='block'; });
+  document.getElementById('btnInstall').addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; document.getElementById('installBanner').style.display='none'; deferredPrompt=null; });
+  document.getElementById('btnLater').addEventListener('click', ()=>{ const b=document.getElementById('installBanner'); if(b) b.style.display='none'; });
+
+  // Init
+  (function(){ const sel=document.getElementById('langSwitcher'); if(sel){ sel.addEventListener('change', ()=>setLanguage(sel.value)); setTimeout(()=>setLanguage(sel.value||'en'), 0); } })();
+  loadDetails(); const cb=document.getElementById('persistDetails'); if(cb) cb.addEventListener('change', saveDetails); detailIds.forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('input', saveDetails); });
+
+  setBasicDefault(); setOTDefault(); setRestDefault(); setPHDefault(); setDedDefault();
+  addBasicLine(); addOTLine(); addRestLine(); addPHLine(); addDedLine();
+  recalc();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./service-worker.js').catch(function(err){
+        console.warn('SW registration failed:', err);
+      });
+    });
+  }
+</script>
+</body>
+</html>
+
